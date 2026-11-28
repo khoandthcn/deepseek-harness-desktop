@@ -46,7 +46,7 @@ for (const [source, target] of [
 // Replaces an upstream file only while it is the version the override was
 // written against, so an upstream change fails here instead of being dropped.
 const ONBOARDING_DIALOG = 'packages/client/ui-settings-models/src/client/DeepSeekOnboardingDialog.tsx'
-const ONBOARDING_DIALOG_UPSTREAM = '0a1ae2e32c4ca822f72118acd33d4f8770968098598f1e4402e8af65c1fe8454'
+const ONBOARDING_DIALOG_UPSTREAM = '50e11a327152fef3f8124891f4f4cb86c491c9a5f137e69c0f2037aecdc5d5b6'
 {
   const target = join(root, ONBOARDING_DIALOG)
   const source = join(here, 'overrides/plain/DeepSeekOnboardingDialog.tsx')
@@ -129,8 +129,8 @@ patch(
 // ...and the first-run model step runs on Desktop as it does on the Web.
 patch(
   'packages/client/ui-settings-models/src/client/index.ts',
-  "  const credentialOnboarding = configured.credentialOnboarding && !('dshDesktop' in globalThis)\n",
-  "  const credentialOnboarding = configured.credentialOnboarding\n",
+  '    getSnapshot: () => !nativeShell && (config.credentialOnboarding.get() ?? ABSENT_CREDENTIAL_ONBOARDING),\n',
+  '    getSnapshot: () => config.credentialOnboarding.get() ?? ABSENT_CREDENTIAL_ONBOARDING,\n',
 )
 
 const ONBOARDING_COPY = {
