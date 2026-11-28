@@ -25,8 +25,6 @@
 //    the signature check when the feed names no publisher). Squirrel.Mac
 //    refuses ad-hoc signed updates, so on macOS a found update opens its
 //    release page (DSH_DESKTOP_RELEASES_URL) instead of downloading.
-// 5. More time for the packaging smoke test's Office conversions, which the
-//    default 60 s limit fails on GitHub's Intel macOS runners.
 import { createHash } from 'node:crypto'
 import { copyFileSync, readFileSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
@@ -343,28 +341,4 @@ patch(
   + '      await shell.openExternal(`${releasesUrl}/tag/v${encodeURIComponent(version)}`)\n'
   + '      return updates.state\n'
   + '    }\n',
-)
-
-// The packaging smoke test converts real Office files with the default 60 s
-// limit per conversion, which GitHub's Intel macOS runners often miss
-// ("LibreOffice conversion timed out"). Only the smoke run gets more time: 180 s
-// per conversion, and request waits long enough for one (or three) of them.
-patch(
-  'apps/desktop/scripts/smoke-runtime.ts',
-  "    writeFileSync(join(profile, 'cordis.patch.yml'), '- id: webserver\\n  config:\\n    host: 127.0.0.1\\n    port: 0\\n')\n",
-  "    writeFileSync(join(profile, 'cordis.patch.yml'), '- id: webserver\\n  config:\\n    host: 127.0.0.1\\n    port: 0\\n'\n"
-  + "      // deepseek-harness-desktop: slow CI runners need more than the default 60 s per conversion.\n"
-  + "      + '- id: office-kit\\n  config:\\n    timeoutMs: 180000\\n')\n",
-)
-patch(
-  'apps/desktop/scripts/smoke-runtime.ts',
-  "      const converted = await fetch(new URL(`/desktop-smoke-office/${extension}`, ready.url), {\n"
-  + '        headers: { cookie }, signal: AbortSignal.timeout(120_000),\n',
-  "      const converted = await fetch(new URL(`/desktop-smoke-office/${extension}`, ready.url), {\n"
-  + '        headers: { cookie }, signal: AbortSignal.timeout(200_000),\n',
-)
-patch(
-  'apps/desktop/scripts/smoke-runtime.ts',
-  '        headers: { cookie }, signal: AbortSignal.timeout(240_000),\n',
-  '        headers: { cookie }, signal: AbortSignal.timeout(600_000),\n',
 )
