@@ -108,16 +108,21 @@ jobs:
         env:
           DSH_DESKTOP_UPDATE_FEED_URL: https://github.com/${{ github.repository }}/releases/download/${{ env.FEED_TAG }}
           DSH_DESKTOP_RELEASES_URL: https://github.com/${{ github.repository }}/releases
-        shell: bash
+        id: package
         # LibreOffice sometimes hangs in the packaging smoke test on the Intel
         # macOS runner ("LibreOffice conversion timed out"); a second run passes.
-        run: |
-          attempts=$([ "${{ matrix.target }}" = mac-x64 ] && echo 2 || echo 1)
-          for attempt in $(seq "$attempts"); do
-            pnpm run package:desktop:${{ matrix.script }} && exit 0
-            echo "::warning::packaging attempt $attempt of $attempts failed"
-          done
-          exit 1
+        # The step keeps the runner's default shell: on Windows, bash would put
+        # Git's GNU tar first, which reads D:\ paths as a remote host.
+        continue-on-error: ${{ matrix.target == 'mac-x64' }}
+        run: pnpm run package:desktop:${{ matrix.script }}
+
+      - name: Package (second attempt)
+        if: steps.package.outcome == 'failure'
+        working-directory: upstream
+        env:
+          DSH_DESKTOP_UPDATE_FEED_URL: https://github.com/${{ github.repository }}/releases/download/${{ env.FEED_TAG }}
+          DSH_DESKTOP_RELEASES_URL: https://github.com/${{ github.repository }}/releases
+        run: pnpm run package:desktop:${{ matrix.script }}
 
       - name: Keep the packaging evidence
         if: failure()
