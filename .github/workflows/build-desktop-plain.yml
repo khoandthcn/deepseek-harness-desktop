@@ -108,7 +108,25 @@ jobs:
         env:
           DSH_DESKTOP_UPDATE_FEED_URL: https://github.com/${{ github.repository }}/releases/download/${{ env.FEED_TAG }}
           DSH_DESKTOP_RELEASES_URL: https://github.com/${{ github.repository }}/releases
-        run: pnpm run package:desktop:${{ matrix.script }}
+        shell: bash
+        # LibreOffice sometimes hangs in the packaging smoke test on the Intel
+        # macOS runner ("LibreOffice conversion timed out"); a second run passes.
+        run: |
+          attempts=$([ "${{ matrix.target }}" = mac-x64 ] && echo 2 || echo 1)
+          for attempt in $(seq "$attempts"); do
+            pnpm run package:desktop:${{ matrix.script }} && exit 0
+            echo "::warning::packaging attempt $attempt of $attempts failed"
+          done
+          exit 1
+
+      - name: Keep the packaging evidence
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: packaging-evidence-${{ matrix.target }}
+          path: upstream/apps/desktop/.desktop-build/packaging-runs
+          if-no-files-found: ignore
+          retention-days: 14
 
       - uses: actions/upload-artifact@v4
         with:
