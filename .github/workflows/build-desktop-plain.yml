@@ -103,21 +103,26 @@ jobs:
         working-directory: upstream
         run: pnpm install --frozen-lockfile
 
-      - name: Package
+      # LibreOffice now and then hangs in the packaging smoke tests on GitHub's
+      # macOS runners ("LibreOffice conversion timed out") and a later run
+      # passes, so macOS packages up to three times.
+      - name: Package (macOS)
+        if: runner.os == 'macOS'
         working-directory: upstream
         env:
           DSH_DESKTOP_UPDATE_FEED_URL: https://github.com/${{ github.repository }}/releases/download/${{ env.FEED_TAG }}
           DSH_DESKTOP_RELEASES_URL: https://github.com/${{ github.repository }}/releases
-        id: package
-        # LibreOffice sometimes hangs in the packaging smoke test on the Intel
-        # macOS runner ("LibreOffice conversion timed out"); a second run passes.
-        # The step keeps the runner's default shell: on Windows, bash would put
-        # Git's GNU tar first, which reads D:\ paths as a remote host.
-        continue-on-error: ${{ matrix.target == 'mac-x64' }}
-        run: pnpm run package:desktop:${{ matrix.script }}
+        run: |
+          for attempt in 1 2 3; do
+            pnpm run package:desktop:${{ matrix.script }} && exit 0
+            echo "::warning::packaging attempt $attempt of 3 failed"
+          done
+          exit 1
 
-      - name: Package (second attempt)
-        if: steps.package.outcome == 'failure'
+      # The default shell: bash on Windows puts Git's GNU tar first, which
+      # reads D:\ paths as a remote host.
+      - name: Package (Windows)
+        if: runner.os == 'Windows'
         working-directory: upstream
         env:
           DSH_DESKTOP_UPDATE_FEED_URL: https://github.com/${{ github.repository }}/releases/download/${{ env.FEED_TAG }}
