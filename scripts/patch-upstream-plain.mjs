@@ -46,7 +46,7 @@ for (const [source, target] of [
 // Replaces an upstream file only while it is the version the override was
 // written against, so an upstream change fails here instead of being dropped.
 const ONBOARDING_DIALOG = 'packages/client/ui-settings-models/src/client/DeepSeekOnboardingDialog.tsx'
-const ONBOARDING_DIALOG_UPSTREAM = '50e11a327152fef3f8124891f4f4cb86c491c9a5f137e69c0f2037aecdc5d5b6'
+const ONBOARDING_DIALOG_UPSTREAM = 'd42019c968a79bbb519eb7800c88f4f98d1e72ec634081ea525ce77ed005129c'
 {
   const target = join(root, ONBOARDING_DIALOG)
   const source = join(here, 'overrides/plain/DeepSeekOnboardingDialog.tsx')
@@ -324,8 +324,8 @@ patch(
 // ...the release page a macOS build opens...
 patch(
   'apps/desktop/scripts/electron-builder-config.mjs',
-  "      dshDesktopUpdateChannel: update?.channel ?? 'nightly',\n",
-  "      dshDesktopUpdateChannel: update?.channel ?? 'nightly',\n"
+  '      dshDesktopUpdateChannel: update?.channel ?? resolveDesktopUpdateChannel(env),\n',
+  '      dshDesktopUpdateChannel: update?.channel ?? resolveDesktopUpdateChannel(env),\n'
   + "      ...(unsigned && packagesMacOS && env.DSH_DESKTOP_RELEASES_URL ? { dshDesktopReleasesUrl: env.DSH_DESKTOP_RELEASES_URL } : {}),\n",
 )
 // ...and opening it where Squirrel.Mac would refuse the download.

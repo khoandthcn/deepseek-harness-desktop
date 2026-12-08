@@ -9,10 +9,10 @@
  * (deepseek-harness-desktop replaces the upstream DeepSeek-only step.)
  */
 import type { TrackProductEvent } from '@deepseek-ai/dsh-client-product-analytics/client'
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
 import type { ObservableSnapshot, SnapshotStore } from '@deepseek-ai/dsh-client-store'
-import type { InjectFace, PropsRuntime, PropsRenderSlots } from '@deepseek-ai/dsh-client-ui-slots'
+import type { InjectFace, PropsRuntime, PropsRenderSlots } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { ModelsSettingsState, ModelsSettingsStore } from './store.ts'
 import { onboardingReadiness, protocolChoices, reasoningLevelChoices } from './store.ts'
 import type { ModelsOperations } from './operations.ts'
@@ -74,12 +74,13 @@ const CUSTOM_NS = 'llm-pi-ai'
  * @returns the onboarding modal, or null when onboarding needs no intervention.
  */
 export function DeepSeekOnboardingDialog(props: DeepSeekOnboardingDialogProps): ReactNode {
-  const { complete, controller, useModels, useAutomatic, operations, schema, t, renderSlot, explicit = false } = props
+  const { complete, controller, useModels, useAutomatic, operations, schema, t, renderSlot, track, explicit = false } = props
   const automaticOnMount = useAutomatic(value => value)
   const [automatic] = useState(automaticOnMount)
   const state = useModels(snapshot => snapshot)
   const readiness = onboardingReadiness(state)
   const [step, setStep] = useState<Step>(explicit ? 'api-key' : 'choose')
+  const onSubmitCredential = useCallback((): void => { track?.('api_key_save_click', {}) }, [track])
 
   const customNamespace = state.namespaces.get(CUSTOM_NS)
   const canDeclare = state.writable && customNamespace !== undefined
@@ -139,7 +140,7 @@ export function DeepSeekOnboardingDialog(props: DeepSeekOnboardingDialogProps): 
             readOnly={false}
             hideTitle
             credentialOnly
-            onSubmitCredential={() => { props.track?.('api_key_save_click', {}) }}
+            onSubmitCredential={onSubmitCredential}
             credentialRequired
             autoFocusCredential
             cancelLabelKey={canDeclare && !explicit ? 'onboardingBack' : 'onboardingLater'}
