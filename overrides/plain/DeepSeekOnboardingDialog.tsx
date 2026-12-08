@@ -14,7 +14,7 @@ import type { ReactNode } from 'react'
 import type { ObservableSnapshot, SnapshotStore } from '@deepseek-ai/dsh-client-store'
 import type { InjectFace, PropsRuntime, PropsRenderSlots } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { ModelsSettingsState, ModelsSettingsStore } from './store.ts'
-import { onboardingReadiness, protocolChoices, reasoningLevelChoices } from './store.ts'
+import { onboardingReadiness, PI_AI_ADAPTER_NS, PI_AI_PROFILE_PATH, protocolChoices, reasoningLevelChoices } from './store.ts'
 import type { ModelsOperations } from './operations.ts'
 import type { SettingsSchemaOperations } from './schema-operations.ts'
 import { CustomProviderCard } from './CustomProviderCard.tsx'
@@ -65,9 +65,6 @@ const GUIDE: readonly (keyof typeof en)[] = [
   'onboardingGuideCreate',
 ]
 
-/** Settings namespace custom routes are declared in. */
-const CUSTOM_NS = 'llm-pi-ai'
-
 /**
  * Walk a first-run user without any usable provider through creating one.
  * @param props - settings-shell owner state and Models feature dependencies.
@@ -82,7 +79,7 @@ export function DeepSeekOnboardingDialog(props: DeepSeekOnboardingDialogProps): 
   const [step, setStep] = useState<Step>(explicit ? 'api-key' : 'choose')
   const onSubmitCredential = useCallback((): void => { track?.('api_key_save_click', {}) }, [track])
 
-  const customNamespace = state.namespaces.get(CUSTOM_NS)
+  const customNamespace = state.namespaces.get(PI_AI_ADAPTER_NS)
   const canDeclare = state.writable && customNamespace !== undefined
   const deepSeekRow = state.rows.find(candidate =>
     candidate.entry.provider === 'deepseek-official'
@@ -177,8 +174,8 @@ export function DeepSeekOnboardingDialog(props: DeepSeekOnboardingDialogProps): 
         <div className={styles.editor}>
           <CustomProviderCard
             taken={state.rows.map(row => row.entry.provider)}
-            protocols={protocolChoices(customNamespace, schema)}
-            reasoningLevels={reasoningLevelChoices(customNamespace, schema)}
+            protocols={protocolChoices(customNamespace, PI_AI_PROFILE_PATH, schema)}
+            reasoningLevels={reasoningLevelChoices(customNamespace, PI_AI_PROFILE_PATH, schema)}
             revision={customNamespace.revision}
             operations={operations}
             t={t}
